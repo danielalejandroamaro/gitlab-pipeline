@@ -9,6 +9,14 @@
 
 ## [Unreleased]
 
+<!-- próxima versión -->
+
+Los jobs que GitLab ha reintentado ya no esconden el intento fallido.
+
+- **Marca de reintento en los jobs** (`api/GitLabApiClient.kt`, `toolWindow/PipelineTreeRenderer.kt`) — `listJobs` pide ahora `include_retried=true` y lee `failure_reason`. Los intentos con `retried: true` se agrupan bajo el job vivo con el mismo stage y nombre (`foldRetried`), así que el árbol sigue enseñando un job por nombre. Ese job lleva al lado `↻ intento N · anterior: <failure_reason>`. Caso que lo motivó: timecontrol, pipeline #29045. `build_electron` murió por OOM (`runner_system_failure`) y el `retry: {max: 2, when: runner_system_failure}` del CI creó el job 65742 en lugar del 65740. La vista solo enseñaba el 65742, así que parecía que no había pasado nada.
+- **Log del intento fallido** (`toolWindow/PipelineToolWindowFactory.kt`) — el menú contextual del job tiene una entrada *Ver log del intento k (#id · motivo)* por cada intento anterior. Abre el trace en una pestaña del editor de solo lectura. Si GitLab no devuelve el trace, abre ese job en el navegador.
+- **Tests** — `testFoldRetriedKeepsLiveJobWithPreviousAttempts` reproduce el caso de #29045.
+
 <!-- v1.0.4 (pendiente de promoción) -->
 
 El plugin vuelve a encontrar las cuentas de GitLab en los IDE 2026.3, sin dejar de funcionar en 2026.2.

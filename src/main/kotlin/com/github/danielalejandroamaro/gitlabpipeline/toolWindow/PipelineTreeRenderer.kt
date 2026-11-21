@@ -169,11 +169,19 @@ internal class PipelineTreeRenderer(
                 } else data.job.duration?.let {
                     append("  (${it.toInt()}s)", SimpleTextAttributes.GRAYED_ATTRIBUTES)
                 }
+                data.job.previousAttempts.lastOrNull()?.let { prev ->
+                    append(
+                        "  " + PipelineBundle["tree.job.retried", data.job.attempt, prev.failureReason ?: prev.status.raw],
+                        SimpleTextAttributes.ERROR_ATTRIBUTES,
+                    )
+                    toolTipText = PipelineBundle["tree.tooltip.retried"]
+                }
                 if (data.job.hasArtifacts) {
                     paintDownloadIcon = true
                     val sizeLabel = data.job.artifactsSize?.let { " · ${humanBytesShort(it)}" } ?: ""
                     val nameLabel = data.job.artifactsFilename ?: "artifacts.zip"
-                    toolTipText = PipelineBundle["tree.tooltip.downloadArtifacts", nameLabel, sizeLabel]
+                    val dl = PipelineBundle["tree.tooltip.downloadArtifacts", nameLabel, sizeLabel]
+                    toolTipText = toolTipText?.let { "$it · $dl" } ?: dl
                 }
             }
             LoadingRow -> {

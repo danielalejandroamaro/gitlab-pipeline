@@ -135,4 +135,24 @@ class MyPluginTest : BasePlatformTestCase() {
         allowFailure = false, webUrl = null, startedAt = startedAt, finishedAt = finishedAt,
         duration = null,
     )
+
+    fun testFoldRetriedKeepsLiveJobWithPreviousAttempts() {
+        fun j(id: Long, name: String, status: PipelineStatus, reason: String? = null) = Job(
+            id = id, name = name, stage = "build", status = status, allowFailure = false, webUrl = null,
+            startedAt = null, finishedAt = null, duration = null, failureReason = reason,
+        )
+        // Orden de la API (id desc), como en timecontrol #29045: 65740 OOM → 65742 reintento.
+        val folded = com.github.danielalejandroamaro.gitlabpipeline.api.foldRetried(
+            listOf(
+                j(65742, "build_electron", PipelineStatus.RUNNING),
+                j(65741, "build_web", PipelineStatus.SUCCESS),
+                j(65740, "build_electron", PipelineStatus.FAILED, "runner_system_failure"),
+            ),
+            retriedIds = setOf(65740),
+        )
+        assertEquals(listOf(65742L, 65741L), folded.map { it.id })
+        assertEquals(2, folded[0].attempt)
+        assertEquals("runner_system_failure", folded[0].previousAttempts.single().failureReason)
+        assertEquals(1, folded[1].attempt)
+    }
 }

@@ -125,13 +125,18 @@ class GitLabApiClient(
             .getOrNull()
     }
 
-    /** Jobs of a pipeline. Used to derive stages + current stage. */
+    /**
+     * Jobs of a pipeline. Used to derive stages + current stage. Retried attempts are fetched
+     * too (`include_retried=true`) and folded into [Job.previousAttempts] of the live job with
+     * the same stage + name, so callers still see one job per name.
+     */
     fun listJobs(projectId: Long, pipelineId: Long): List<Job> {
         // Paginate up to ~5 pages of 100 to cover big pipelines.
         val results = mutableListOf<Job>()
+        val retriedIds = mutableSetOf<Long>()
         for (page in 1..5) {
             val url = "$serverUrl/api/v4/projects/$projectId/pipelines/$pipelineId/jobs" +
-                "?per_page=100&page=$page&include_retried=false"
+                "?per_page=100&page=$page&include_retried=true"
             val body = runCatching { get(url) }.onFailure {
                 logger.warn("listJobs($projectId,$pipelineId) page=$page failed: ${it.message}")
             }.getOrNull() ?: break
@@ -140,6 +145,7 @@ class GitLabApiClient(
             arr.forEach { e ->
                 val obj = e.asJsonObject
                 val artifactsFile = obj["artifacts_file"]?.takeIf { !it.isJsonNull }?.asJsonObject
+                if (obj["retried"]?.takeIf { !it.isJsonNull }?.asBoolean == true) retriedIds += obj["id"].asLong
                 results += Job(
                     id = obj["id"].asLong,
                     name = obj["name"]?.takeIf { !it.isJsonNull }?.asString ?: "(unnamed)",
@@ -152,11 +158,12 @@ class GitLabApiClient(
                     duration = obj["duration"]?.takeIf { !it.isJsonNull }?.asDouble,
                     artifactsFilename = artifactsFile?.get("filename")?.takeIf { !it.isJsonNull }?.asString,
                     artifactsSize = artifactsFile?.get("size")?.takeIf { !it.isJsonNull }?.asLong,
+                    failureReason = obj["failure_reason"]?.takeIf { !it.isJsonNull }?.asString,
                 )
             }
             if (arr.size() < 100) break
         }
-        return results
+        return foldRetried(results, retriedIds)
     }
 
     /**
@@ -412,4 +419,17 @@ class GitLabApiClient(
             .tuner { conn -> conn.setRequestProperty("PRIVATE-TOKEN", token) }
             .accept("application/json")
             .readString()
+}
+
+/**
+ * Hide retried attempts behind the live job of the same stage + name, keeping the API order of
+ * the live jobs. A group with no live job (shouldn't happen) keeps its newest attempt visible.
+ */
+internal fun foldRetried(jobs: List<Job>, retriedIds: Set<Long>): List<Job> {
+    val groups = jobs.groupBy { it.stage to it.name }
+    val shown = groups.mapValues { (_, g) -> g.firstOrNull { it.id !in retriedIds } ?: g.maxBy { it.id } }
+    return jobs.filter { shown[it.stage to it.name] === it }.map { live ->
+        val previous = groups.getValue(live.stage to live.name).filter { it !== live }.sortedBy { it.id }
+        if (previous.isEmpty()) live else live.copy(previousAttempts = previous)
+    }
 }

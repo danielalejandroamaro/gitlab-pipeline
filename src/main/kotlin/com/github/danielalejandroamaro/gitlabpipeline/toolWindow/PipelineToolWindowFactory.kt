@@ -497,6 +497,15 @@ private class PipelinePanel(private val project: Project) {
                         addActionListener { BrowserUtil.browse(j.webUrl) }
                     })
                 }
+                if (j.previousAttempts.isNotEmpty()) {
+                    menu.addSeparator()
+                    j.previousAttempts.forEachIndexed { i, prev ->
+                        val reason = prev.failureReason ?: prev.status.raw
+                        menu.add(JMenuItem(PipelineBundle["job.menu.attemptLog", i + 1, prev.id.toString(), reason], AllIcons.Actions.ShowAsTree).apply {
+                            addActionListener { openAttemptLog(j, i + 1, prev) }
+                        })
+                    }
+                }
                 val parent = (node.parent as? DefaultMutableTreeNode)?.userObject as? PipelineRow
                 if (parent != null && j.status in setOf(PipelineStatus.FAILED, PipelineStatus.CANCELED, PipelineStatus.SUCCESS)) {
                     menu.addSeparator()
@@ -553,6 +562,22 @@ private class PipelinePanel(private val project: Project) {
                     .createNotification(msg, type)
                     .notify(project)
                 if (ok) service.refresh()
+            }
+        }
+    }
+
+    /** Fetch the log of an earlier attempt of [job] and open it read-only in an editor tab. */
+    private fun openAttemptLog(job: PipelineJob, attempt: Int, prev: PipelineJob) {
+        scope.launch(Dispatchers.IO) {
+            val trace = service.fetchJobTrace(prev.id)
+            ApplicationManager.getApplication().invokeLater {
+                if (trace == null) {
+                    prev.webUrl?.let { BrowserUtil.browse(it) }
+                    return@invokeLater
+                }
+                val file = com.intellij.testFramework.LightVirtualFile("${job.name}-attempt$attempt-#${prev.id}.log", trace)
+                file.isWritable = false
+                com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).openFile(file, true)
             }
         }
     }

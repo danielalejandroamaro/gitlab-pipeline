@@ -56,8 +56,14 @@ data class Job(
     val artifactsFilename: String? = null,
     /** Size in bytes of the artifacts archive. Used for tooltip; null when unknown / no artifacts. */
     val artifactsSize: Long? = null,
+    /** GitLab `failure_reason` (e.g. `runner_system_failure`); null unless the job failed. */
+    val failureReason: String? = null,
+    /** Earlier attempts of this same job (GitLab `retried: true`), oldest first. */
+    val previousAttempts: List<Job> = emptyList(),
 ) {
     val hasArtifacts: Boolean get() = artifactsFilename != null
+    /** 1-based attempt number of this job: 1 when it was never retried. */
+    val attempt: Int get() = previousAttempts.size + 1
 }
 
 /**
