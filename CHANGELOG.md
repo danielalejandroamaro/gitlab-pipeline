@@ -2,22 +2,23 @@
 
 # gitlab-pipeline Changelog
 
-<!-- Sección permanente: el job "Release draft" (build.yml del template) corre
-     `getChangelog --unreleased` en cada push a main y peta si no existe.
-     Las notas del release en curso se escriben AQUÍ (via /release); el PR automático
-     del template las promueve a `## [X.Y.Z]` al publicar el draft de GitHub. -->
+<!-- Flujo de [Unreleased] y promoción de versiones: README § Release and CHANGELOG -->
 
 ## [Unreleased]
 
-<!-- próxima versión -->
+<!-- v1.0.5 (pendiente de promoción) -->
 
-Los jobs que GitLab ha reintentado ya no esconden el intento fallido.
+Los logs de los jobs se ven dentro del IDE, también cuando el job ya terminó, y los jobs que GitLab ha reintentado ya no esconden el intento fallido.
 
+- **Ver log de cualquier job** (`toolWindow/PipelineToolWindowFactory.kt`, `model/Pipeline.kt`, `messages/PipelineBundle{,_es,_zh_CN}.properties`) — el menú contextual del job tiene *Ver log* en todo job que llegó a un runner (`PipelineStatus.hasLog`: running, success, failed, canceling, canceled). Abre el trace en una pestaña del editor de solo lectura, con búsqueda y copia; si GitLab no devuelve el trace, abre el job en el navegador. Hasta ahora el panel «Runner log» (0.0.2) solo enseñaba el log mientras el job corría y se ocultaba al terminar, así que el log de un job fallido había que ir a buscarlo a la web. Lo pidió un usuario en la review del Marketplace (2026-09-02). El *Ver log del intento k* de los reintentos usa la misma función (`openJobLog`).
+- **Doble clic en un job fallido abre su log** — antes abría el job en el navegador; el resto de jobs sigue abriéndose en el navegador. El tooltip de los jobs fallidos lo avisa (`tree.tooltip.failedLog`).
 - **Marca de reintento en los jobs** (`api/GitLabApiClient.kt`, `toolWindow/PipelineTreeRenderer.kt`) — `listJobs` pide ahora `include_retried=true` y lee `failure_reason`. Los intentos con `retried: true` se agrupan bajo el job vivo con el mismo stage y nombre (`foldRetried`), así que el árbol sigue enseñando un job por nombre. Ese job lleva al lado `↻ intento N · anterior: <failure_reason>`. Caso que lo motivó: timecontrol, pipeline #29045. `build_electron` murió por OOM (`runner_system_failure`) y el `retry: {max: 2, when: runner_system_failure}` del CI creó el job 65742 en lugar del 65740. La vista solo enseñaba el 65742, así que parecía que no había pasado nada.
 - **Log del intento fallido** (`toolWindow/PipelineToolWindowFactory.kt`) — el menú contextual del job tiene una entrada *Ver log del intento k (#id · motivo)* por cada intento anterior. Abre el trace en una pestaña del editor de solo lectura. Si GitLab no devuelve el trace, abre ese job en el navegador.
-- **Tests** — `testFoldRetriedKeepsLiveJobWithPreviousAttempts` reproduce el caso de #29045.
+- **Release: el CHANGELOG se promueve a mano** (`.github/workflows/release.yml`, `CHANGELOG.md`) — se quitan los pasos *Patch Changelog* y *Create Pull Request* del template (y el permiso `pull-requests: write`). `patchChangelog` convierte **todo** `[Unreleased]` en una sola versión, y aquí `[Unreleased]` acumulaba varias versiones sin promover, así que los PRs "Changelog update" #33, #38 y #41 fusionaban 1.0.2–1.0.4 bajo un solo heading y borraban las entradas anteriores. Se cerraron sin mergear y 1.0.2, 1.0.3 y 1.0.4 quedan promovidas a mano, con su fecha de publicación y sus enlaces de comparación. A partir de ahora, tras publicar la release se cambia el marcador `<!-- vX.Y.Z (pendiente de promoción) -->` por `## [X.Y.Z] - fecha`, y `[Unreleased]` solo lleva la versión siguiente.
+- **Docs** — README: sección nueva *Release and CHANGELOG* (el flujo de `[Unreleased]` y por qué se quitaron los dos pasos) y, en *What it does*, *Ver log* y el doble clic en jobs fallidos.
+- **Tests** — `testFoldRetriedKeepsLiveJobWithPreviousAttempts` reproduce el caso de #29045; `testPipelineStatusHasLog` fija qué estados tienen log. Suite completa verde (`./gradlew test`, 11 tests).
 
-<!-- v1.0.4 (pendiente de promoción) -->
+## [1.0.4] - 2026-11-09
 
 El plugin vuelve a encontrar las cuentas de GitLab en los IDE 2026.3, sin dejar de funcionar en 2026.2.
 
@@ -25,7 +26,7 @@ El plugin vuelve a encontrar las cuentas de GitLab en los IDE 2026.3, sin dejar 
 - **Verificación** — Plugin Verifier: `Compatible` contra PyCharm 2026.2.4 (PY-262.11879.98) y PyCharm 2026.3 (PY-263.7307.206), sin avisos. Lo pasé con un `build.gradle.kts` temporal, que quedó restaurado.
 - **Tests** — suite completa verde (`./gradlew test`).
 
-<!-- v1.0.3 (pendiente de promoción) -->
+## [1.0.3] - 2026-10-26
 
 El panel ya no desaparece mientras el IDE indexa, y el plugin estrena icono.
 
@@ -34,7 +35,7 @@ El panel ya no desaparece mientras el IDE indexa, y el plugin estrena icono.
 - **Dependencias** — Gradle wrapper 9.8.0 → 9.8.2, Kotlin 2.4.20 → 2.4.21 y `gradle/actions` 6.3.0 → 6.4.0 (PRs de Dependabot #34, #36 y #37, mergeados juntos en `e408d33`). Con Kotlin 2.4.21 se mantiene `apiVersion`/`languageVersion = 2.2`, así que la metadata de coroutines sigue en `v=1`.
 - **Tests** — suite completa verde (`./gradlew test`).
 
-<!-- v1.0.2 (pendiente de promoción) -->
+## [1.0.2] - 2026-09-29
 
 Las filas de pipeline se aligeran: el `#id` y los nombres de los tags hermanos pasan a una franja de detalle con botones de copiar, y la fila solo muestra un `+N`.
 
@@ -403,7 +404,10 @@ Primera release publicable. El proyecto pasa de scaffold de [IntelliJ Platform P
 
 - **Sideload local** — zip empaquetable con `./gradlew buildPlugin` en `build/distributions/gitlab-pipeline-watcher-0.0.1.zip` (~84 KB). Probado contra IntelliJ IDEA 2026.1 Ultimate, PyCharm 2026.1 y WebStorm 2026.1 — el plugin carga sin restart (`Plugin com.github.danielalejandroamaro.gitlabpipeline loaded without restart in 16 ms` en `idea.log`).
 
-[Unreleased]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.3...v1.0.4
+[1.0.3]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.2...v1.0.3
+[1.0.2]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v0.1.4...v1.0.0
 [0.1.4]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v0.1.3...v0.1.4

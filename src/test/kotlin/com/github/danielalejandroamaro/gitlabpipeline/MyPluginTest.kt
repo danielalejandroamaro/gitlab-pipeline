@@ -34,6 +34,17 @@ class MyPluginTest : BasePlatformTestCase() {
         assertEquals(PipelineStatus.UNKNOWN, PipelineStatus.fromRaw("nope"))
     }
 
+    fun testPipelineStatusHasLog() {
+        assertTrue(PipelineStatus.FAILED.hasLog)
+        assertTrue(PipelineStatus.SUCCESS.hasLog)
+        assertTrue(PipelineStatus.RUNNING.hasLog)
+        assertTrue(PipelineStatus.CANCELED.hasLog)
+        assertFalse(PipelineStatus.PENDING.hasLog)
+        assertFalse(PipelineStatus.MANUAL.hasLog)
+        assertFalse(PipelineStatus.SKIPPED.hasLog)
+        assertFalse(PipelineStatus.CREATED.hasLog)
+    }
+
     fun testSiblingTagsSameSha() {
         fun p(id: Long, ref: String, sha: String, tag: Boolean = true) = com.github.danielalejandroamaro.gitlabpipeline.model.Pipeline(
             id, null, 1, PipelineStatus.SUCCESS, ref, sha, tag, null, null, null, null, "push",

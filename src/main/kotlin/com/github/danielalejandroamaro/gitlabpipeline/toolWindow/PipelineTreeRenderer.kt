@@ -176,6 +176,10 @@ internal class PipelineTreeRenderer(
                     )
                     toolTipText = PipelineBundle["tree.tooltip.retried"]
                 }
+                if (data.job.status == PipelineStatus.FAILED) {
+                    val log = PipelineBundle["tree.tooltip.failedLog"]
+                    toolTipText = toolTipText?.let { "$it · $log" } ?: log
+                }
                 if (data.job.hasArtifacts) {
                     paintDownloadIcon = true
                     val sizeLabel = data.job.artifactsSize?.let { " · ${humanBytesShort(it)}" } ?: ""

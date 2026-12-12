@@ -131,9 +131,14 @@ private class PipelinePanel(private val project: Project) {
                                 copyToClipboard(version, "version $version")
                             }
                         }
+                        // A failed job opens its log in the editor; any other job opens in the browser.
                         is JobRow -> {
-                            val url = data.job.webUrl
-                            if (!url.isNullOrBlank()) BrowserUtil.browse(url)
+                            val j = data.job
+                            if (j.status == PipelineStatus.FAILED) {
+                                openJobLog("${j.name}-#${j.id}.log", j.id, j.webUrl)
+                            } else if (!j.webUrl.isNullOrBlank()) {
+                                BrowserUtil.browse(j.webUrl)
+                            }
                         }
                     }
                 }
@@ -479,6 +484,12 @@ private class PipelinePanel(private val project: Project) {
             }
             is JobRow -> {
                 val j = data.job
+                if (j.status.hasLog) {
+                    menu.add(JMenuItem(PipelineBundle["job.menu.viewLog"], AllIcons.Actions.ShowAsTree).apply {
+                        addActionListener { openJobLog("${j.name}-#${j.id}.log", j.id, j.webUrl) }
+                    })
+                    menu.addSeparator()
+                }
                 if (j.hasArtifacts) {
                     val sizeLabel = j.artifactsSize?.let { " (${humanBytes(it)})" } ?: ""
                     menu.add(JMenuItem(PipelineBundle["job.menu.downloadArtifacts", sizeLabel], AllIcons.Actions.Download).apply {
@@ -502,7 +513,7 @@ private class PipelinePanel(private val project: Project) {
                     j.previousAttempts.forEachIndexed { i, prev ->
                         val reason = prev.failureReason ?: prev.status.raw
                         menu.add(JMenuItem(PipelineBundle["job.menu.attemptLog", i + 1, prev.id.toString(), reason], AllIcons.Actions.ShowAsTree).apply {
-                            addActionListener { openAttemptLog(j, i + 1, prev) }
+                            addActionListener { openJobLog("${j.name}-attempt${i + 1}-#${prev.id}.log", prev.id, prev.webUrl) }
                         })
                     }
                 }
@@ -566,16 +577,16 @@ private class PipelinePanel(private val project: Project) {
         }
     }
 
-    /** Fetch the log of an earlier attempt of [job] and open it read-only in an editor tab. */
-    private fun openAttemptLog(job: PipelineJob, attempt: Int, prev: PipelineJob) {
+    /** Fetch the trace of job [jobId] and open it read-only in an editor tab; browser if there's no trace. */
+    private fun openJobLog(fileName: String, jobId: Long, webUrl: String?) {
         scope.launch(Dispatchers.IO) {
-            val trace = service.fetchJobTrace(prev.id)
+            val trace = service.fetchJobTrace(jobId)
             ApplicationManager.getApplication().invokeLater {
                 if (trace == null) {
-                    prev.webUrl?.let { BrowserUtil.browse(it) }
+                    webUrl?.takeIf { it.isNotBlank() }?.let { BrowserUtil.browse(it) }
                     return@invokeLater
                 }
-                val file = com.intellij.testFramework.LightVirtualFile("${job.name}-attempt$attempt-#${prev.id}.log", trace)
+                val file = com.intellij.testFramework.LightVirtualFile(fileName, trace)
                 file.isWritable = false
                 com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).openFile(file, true)
             }

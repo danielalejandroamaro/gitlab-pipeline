@@ -6,7 +6,7 @@ JetBrains IDE plugin (IntelliJ IDEA, WebStorm, PyCharm, GoLand, Rider, …) that
 
 ## What it does
 
-- **"GitLab Pipelines" tool window** (bottom of the IDE) with an icon-tagged tree of recent pipelines: status, ref, short sha, source, how long ago it ran, and a `+N` badge when several tags ran pipelines on the same commit. Selecting a pipeline shows a details strip under the tree: its `#id` and every tag on that commit, each with a copy button. Double-click copies the version (ref/tag).
+- **"GitLab Pipelines" tool window** (bottom of the IDE) with an icon-tagged tree of recent pipelines: status, ref, short sha, source, how long ago it ran, and a `+N` badge when several tags ran pipelines on the same commit. Selecting a pipeline shows a details strip under the tree: its `#id` and every tag on that commit, each with a copy button. Double-click copies the version (ref/tag). On a job: right-click → *View log* opens its log read-only in an editor tab (searchable, copyable), and double-clicking a failed job does the same; other jobs open in the browser.
 - **Animated status bar widget** while a pipeline is `running`: an 8-frame spinner using IntelliJ's native icons; when the pipeline reaches a terminal state the icon freezes (green tick, red cross, cancel, skipped…). Tooltip with ID, status, ref and sha. Click → opens the pipeline.
 - **Tag-push detection** via `git4idea.push.GitPushListener`: any successful push from inside the IDE starts a follow loop that polls GitLab until it finds the pipeline triggered by the tag, then follows it through to terminal. The tool window auto-opens at the start of a follow and you get a notification; on terminal another notification shows duration and result.
 - **Auto-disabled when there is no `.gitlab-ci.yml`**: if the project doesn't have the file, the tool window and the widget stay hidden. If you create or delete the file at runtime, the plugin reacts via `AsyncFileListener` without restarting the IDE.
@@ -95,6 +95,15 @@ Build notes:
 - `apiVersion`/`languageVersion = 2.2` in `build.gradle.kts`: the compiler is Kotlin 2.4, but IDE 2025.2 bundles a 2.2 stdlib. Left at 2.4, the compiler writes coroutine `@DebugMetadata(v=2)`, which that stdlib rejects (`Debug metadata version mismatch. Expected: 1, got 2`) whenever the coroutine debug probes walk a continuation of ours. The sandbox (`runIde`, internal mode) always has the probes on, so there it broke the GitLab token lookup (`No GitLab account configured` + "IDE error occurred"). Raise it together with the minimum platform (`sinceBuild`) (2026-09-29).
 - `autoReload = false`: with it on, the `runIde` sandbox detected the freshly copied `.jar` as "changed" right after startup and hot-reloaded the plugin. That dropped the tool window, and `PluginSearchableOptionContributor` crashed on the stale descriptor (`Can't find bundle for base name messages.PipelineBundle`). After a `buildPlugin`, restart the sandbox to pick up changes (2026-09-29).
 - Dependencies declared with the modern `<dependencies><plugin id="..."/></dependencies>` syntax instead of legacy `<depends>` — avoids a stale Plugin Manager UI warning on 2026.1.
+
+### Release and CHANGELOG
+
+`CHANGELOG.md` follows Keep a Changelog, with one deviation from the IntelliJ Platform Plugin Template: versions are promoted by hand, not by a bot PR.
+
+- **`## [Unreleased]` is permanent.** The *Release draft* job in `build.yml` runs `getChangelog --unreleased` on every push to `main`, uses the output as the body of the GitHub draft release, and fails with `MissingVersionException` if the section is missing.
+- **Notes for the release in progress go inside `[Unreleased]`**, under a `<!-- vX.Y.Z (pendiente de promoción) -->` marker, so they become the draft's body.
+- **Once the GitHub release is published, the marker becomes `## [X.Y.Z] - <publish date>`** and a `[X.Y.Z]: …compare/vPREV...vX.Y.Z` link is added at the bottom (with `[Unreleased]` re-pointed to `vX.Y.Z...HEAD`). This goes into the next commit. As a result `[Unreleased]` only ever holds the next version, and the next draft's body doesn't carry old notes.
+- **Why `release.yml` no longer patches the changelog** (2026-12-12): the template's *Patch Changelog* step ran `patchChangelog --release-note-file=<release body>`, and *Create Pull Request* opened a `Changelog update - vX.Y.Z` PR. `patchChangelog` turns the **whole** `[Unreleased]` section into one version. Here `[Unreleased]` had been holding several unpromoted versions at once (1.0.2, 1.0.3 and 1.0.4). So each bot PR (#33, #38, #41) merged them all under a single heading, dropped the earlier versions' entries and intro paragraphs, and, because the PRs were never merged, conflicted with each other. They were closed unmerged and 1.0.2–1.0.4 were promoted by hand. Both steps, and the `pull-requests: write` permission they needed, were removed.
 
 ### Plugin Verifier
 

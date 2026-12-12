@@ -18,6 +18,10 @@ enum class PipelineStatus(val raw: String) {
     val isTerminal: Boolean
         get() = this == SUCCESS || this == FAILED || this == CANCELED || this == SKIPPED
 
+    /** The job reached a runner, so GitLab has a trace for it. */
+    val hasLog: Boolean
+        get() = this == RUNNING || this == SUCCESS || this == FAILED || this == CANCELING || this == CANCELED
+
     companion object {
         fun fromRaw(raw: String?): PipelineStatus =
             entries.firstOrNull { it.raw.equals(raw, ignoreCase = true) } ?: UNKNOWN
