@@ -588,7 +588,7 @@ private class PipelinePanel(private val project: Project) {
                 }
                 val file = com.intellij.testFramework.LightVirtualFile(fileName, trace)
                 file.isWritable = false
-                com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project).openFile(file, true)
+                com.intellij.openapi.fileEditor.OpenFileDescriptor(project, file).navigate(true)
             }
         }
     }

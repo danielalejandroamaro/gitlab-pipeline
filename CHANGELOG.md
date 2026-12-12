@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+<!-- v1.0.6 (pendiente de promoción) -->
+
+Arregla el Plugin Verifier contra IntelliJ 2026.3, que dejó la 1.0.5 sin publicar, y pone al día las dependencias.
+
+- **Fix: Plugin Verifier rojo contra 2026.3** (`toolWindow/PipelineToolWindowFactory.kt`) — `openJobLog` abría la pestaña del log con `FileEditorManager.openFile(VirtualFile, boolean)`, que IntelliJ 2026.3 (IU-263.9005.22) marca como obsoleto. Como `verifyPlugin` corre con `failureLevel = ALL`, ese aviso tumbó el job *Verify plugin* y el draft de la 1.0.5 no se llegó a crear. Ahora usa `OpenFileDescriptor(project, file).navigate(true)`, que abre el mismo fichero de solo lectura con foco y no está obsoleto. Verificado en local contra IU-263.9005.22: `Compatible`, sin avisos. No se vio antes porque los tests y `make dev` corren contra 2025.2.
+- **v1.0.5 no se publicó** — el tag `v1.0.5` (`2b63465`) está en GitHub, pero su build no pasó el Verifier y no llegó a Marketplace. Todo lo de la 1.0.5 (ver log de cualquier job, doble clic en jobs fallidos, jobs reintentados, CHANGELOG a mano) sale con esta versión.
+- **Dependencias** (PRs de Dependabot #47, #46, #43 y #39, merge `6cdea2f`) — Kotlin 2.4.21 → 2.5.0, Gradle wrapper 9.8.2 → 9.9.3, `org.jetbrains.intellij.platform.settings` 2.19.0 → 2.20.1 y `gradle/actions` 6.4.0 → 6.4.1. Con Kotlin 2.5.0 se mantiene `apiVersion`/`languageVersion = 2.2` y las coroutines siguen con `@DebugMetadata(v=1)` (comprobado con `javap`); el compilador ya avisa de que `languageVersion 2.2` está obsoleto y pide 2.3, y subirlo va ligado a subir el `sinceBuild` (README § Build notes). El checksum del `gradle-wrapper.jar` coincide con el oficial de gradle.org.
+- **Docs** — README: «Stack» con Kotlin 2.5, IntelliJ Platform Gradle Plugin 2.20 y Gradle 9.9; la Build note de `apiVersion 2.2` recoge el aviso de obsolescencia de Kotlin 2.5.
+- **Tests** — suite completa verde (`./gradlew test`, 11 tests).
+
 <!-- v1.0.5 (pendiente de promoción) -->
 
 Los logs de los jobs se ven dentro del IDE, también cuando el job ya terminó, y los jobs que GitLab ha reintentado ya no esconden el intento fallido.

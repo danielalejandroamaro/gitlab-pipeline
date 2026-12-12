@@ -87,12 +87,12 @@ If you'd rather go straight to gradle (with `JAVA_HOME` configured):
 ./gradlew test          # Tests
 ```
 
-Stack: Kotlin 2.4, IntelliJ Platform Gradle Plugin 2.19, JDK 21 (tested with Microsoft OpenJDK 21).
+Stack: Kotlin 2.5, IntelliJ Platform Gradle Plugin 2.20, Gradle 9.9, JDK 21 (tested with Microsoft OpenJDK 21).
 
 Build notes:
 
 - `instrumentCode = false` in `build.gradle.kts` — there are no `.form` files or `@NotNull` to instrument, and it also sidesteps an IPP 2.16 bug that on non-JBR JDKs looks for `$JAVA_HOME\Packages` and crashes.
-- `apiVersion`/`languageVersion = 2.2` in `build.gradle.kts`: the compiler is Kotlin 2.4, but IDE 2025.2 bundles a 2.2 stdlib. Left at 2.4, the compiler writes coroutine `@DebugMetadata(v=2)`, which that stdlib rejects (`Debug metadata version mismatch. Expected: 1, got 2`) whenever the coroutine debug probes walk a continuation of ours. The sandbox (`runIde`, internal mode) always has the probes on, so there it broke the GitLab token lookup (`No GitLab account configured` + "IDE error occurred"). Raise it together with the minimum platform (`sinceBuild`) (2026-09-29).
+- `apiVersion`/`languageVersion = 2.2` in `build.gradle.kts`: the compiler is Kotlin 2.5, but IDE 2025.2 bundles a 2.2 stdlib. Left at the compiler's own version, it writes coroutine `@DebugMetadata(v=2)`, which that stdlib rejects (`Debug metadata version mismatch. Expected: 1, got 2`) whenever the coroutine debug probes walk a continuation of ours. The sandbox (`runIde`, internal mode) always has the probes on, so there it broke the GitLab token lookup (`No GitLab account configured` + "IDE error occurred"). Raise it together with the minimum platform (`sinceBuild`) (2026-09-29). Kotlin 2.5 already warns that language version 2.2 is deprecated (asks for 2.3); still `v=1` as of 2026-12-12.
 - `autoReload = false`: with it on, the `runIde` sandbox detected the freshly copied `.jar` as "changed" right after startup and hot-reloaded the plugin. That dropped the tool window, and `PluginSearchableOptionContributor` crashed on the stale descriptor (`Can't find bundle for base name messages.PipelineBundle`). After a `buildPlugin`, restart the sandbox to pick up changes (2026-09-29).
 - Dependencies declared with the modern `<dependencies><plugin id="..."/></dependencies>` syntax instead of legacy `<depends>` — avoids a stale Plugin Manager UI warning on 2026.1.
 
