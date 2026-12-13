@@ -6,7 +6,9 @@
 
 ## [Unreleased]
 
-<!-- v1.0.6 (pendiente de promoción) -->
+<!-- próxima versión -->
+
+## [1.0.6] - 2026-12-12
 
 Arregla el Plugin Verifier contra IntelliJ 2026.3, que dejó la 1.0.5 sin publicar, y pone al día las dependencias.
 
@@ -16,7 +18,7 @@ Arregla el Plugin Verifier contra IntelliJ 2026.3, que dejó la 1.0.5 sin public
 - **Docs** — README: «Stack» con Kotlin 2.5, IntelliJ Platform Gradle Plugin 2.20 y Gradle 9.9; la Build note de `apiVersion 2.2` recoge el aviso de obsolescencia de Kotlin 2.5.
 - **Tests** — suite completa verde (`./gradlew test`, 11 tests).
 
-<!-- v1.0.5 (pendiente de promoción) -->
+## [1.0.5] - 2026-12-12 (sin publicar)
 
 Los logs de los jobs se ven dentro del IDE, también cuando el job ya terminó, y los jobs que GitLab ha reintentado ya no esconden el intento fallido.
 
@@ -414,7 +416,9 @@ Primera release publicable. El proyecto pasa de scaffold de [IntelliJ Platform P
 
 - **Sideload local** — zip empaquetable con `./gradlew buildPlugin` en `build/distributions/gitlab-pipeline-watcher-0.0.1.zip` (~84 KB). Probado contra IntelliJ IDEA 2026.1 Ultimate, PyCharm 2026.1 y WebStorm 2026.1 — el plugin carga sin restart (`Plugin com.github.danielalejandroamaro.gitlabpipeline loaded without restart in 16 ms` en `idea.log`).
 
-[Unreleased]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.6...HEAD
+[1.0.6]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.5...v1.0.6
+[1.0.5]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/danielalejandroamaro/gitlab-pipeline/compare/v1.0.1...v1.0.2
